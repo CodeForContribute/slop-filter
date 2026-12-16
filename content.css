@@ -1,0 +1,85 @@
+/* Slop Filter: collapsed-post bar. Colours inherit from the page so it suits
+   LinkedIn's light and dark themes; content.js copies the card background. */
+
+.sf-collapsed:not(.sf-revealed) > :not(.sf-bar) {
+  display: none !important;
+}
+
+.sf-removed:not(.sf-revealed) {
+  display: none !important;
+}
+
+.sf-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.08);
+  box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.18);
+  font: 400 13px/1.35 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: inherit;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sf-bar:hover .sf-toggle,
+.sf-bar:focus-visible .sf-toggle {
+  text-decoration: underline;
+}
+
+.sf-bar:focus-visible {
+  outline: 2px solid #0a66c2;
+  outline-offset: 2px;
+}
+
+.sf-revealed > .sf-bar {
+  border-radius: 8px 8px 0 0;
+  margin-bottom: 1px;
+}
+
+.sf-label {
+  flex: none;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.sf-label::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: #c37d16;
+}
+
+[data-sf-cat='promoted'] .sf-label::before { background: #b24020; }
+[data-sf-cat='suggested'] .sf-label::before { background: #8a6ad2; }
+[data-sf-cat='secondhand'] .sf-label::before { background: #5f7a8a; }
+[data-sf-cat='bait'] .sf-label::before { background: #c37d16; }
+[data-sf-cat='custom'] .sf-label::before { background: #2f8f5b; }
+
+.sf-reason {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.6;
+}
+
+.sf-toggle {
+  flex: none;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* Sidebar ad and puzzle-games card, hidden while their category is on. */
+.sf-widget-hidden {
+  display: none !important;
+}

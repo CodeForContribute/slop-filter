@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Slop Filter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="icons/icon32.png" alt="" width="20" height="20">
+      <h1>Slop Filter</h1>
+    </div>
+    <label class="switch" title="Turn filtering on or off">
+      <input type="checkbox" id="enabled">
+      <span class="track"></span>
+    </label>
+  </header>
+
+  <section class="stats" id="stats">
+    <div class="count"><span id="total">–</span><small id="totalLabel">hidden on this page</small></div>
+    <ul id="breakdown"></ul>
+  </section>
+
+  <main id="settings">
+    <h2>Hide</h2>
+    <div class="toggles" id="categories"></div>
+
+    <h2>Engagement-bait sensitivity</h2>
+    <div class="segmented" id="sensitivity">
+      <button type="button" data-value="low">Low</button>
+      <button type="button" data-value="normal">Normal</button>
+      <button type="button" data-value="high">High</button>
+    </div>
+    <p class="hint" id="sensitivityHint"></p>
+
+    <h2>Hidden posts</h2>
+    <div class="segmented" id="mode">
+      <button type="button" data-value="remove">Remove completely</button>
+      <button type="button" data-value="collapse">Collapse to a bar</button>
+    </div>
+
+    <h2>Also hide posts containing</h2>
+    <textarea id="keywords" rows="3" placeholder="One word or phrase per line" spellcheck="false"></textarea>
+
+    <h2>Never hide posts by</h2>
+    <textarea id="allowAuthors" rows="3" placeholder="One name per line" spellcheck="false"></textarea>
+  </main>
+
+  <footer>Everything runs in your browser. Nothing is sent anywhere.</footer>
+
+  <script src="rules.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
