@@ -18,6 +18,7 @@
     roleButton: '[role="button"]',
     sidebarAd: '[componentkey="MainFeedDesktopNav_feed_ad"]',
     sidebarGames: '[componentkey="feedRightNavGamesComponentRef"]',
+    lazyWrapper: '[data-lazy-mount-id]',
   };
 
   let settings = mergeSettings();
@@ -164,7 +165,17 @@
     return bar;
   }
 
+  // LinkedIn wraps each post in a lazy-mount container that keeps ~4px of
+  // spacing even when the post is display:none; a run of removed posts leaves
+  // a visible gap. Hide the wrapper too, but only if it holds just this post.
+  function postWrapper(root) {
+    const wrap = root.closest(SEL.lazyWrapper);
+    return wrap && wrap.querySelectorAll(SEL.post).length === 1 ? wrap : null;
+  }
+
   function unhide(root) {
+    const wrap = postWrapper(root);
+    if (wrap) wrap.classList.remove('sf-removed-wrap');
     root.classList.remove('sf-collapsed', 'sf-removed', 'sf-revealed');
     root.removeAttribute('data-sf-cat');
     root.removeAttribute('data-sf-reason');
@@ -191,6 +202,8 @@
     root.setAttribute('data-sf-reason', key);
     root.classList.toggle('sf-collapsed', settings.mode !== 'remove');
     root.classList.toggle('sf-removed', settings.mode === 'remove');
+    const wrap = postWrapper(root);
+    if (wrap) wrap.classList.toggle('sf-removed-wrap', settings.mode === 'remove');
   }
 
   // ---- scanning ----------------------------------------------------------
