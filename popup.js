@@ -5,7 +5,8 @@ const { CATEGORIES, mergeSettings } = globalThis.SlopRules;
 const CATEGORY_ROWS = [
   ['promoted', 'Promoted posts and sidebar ads'],
   ['suggested', "Suggested posts from people you don't follow"],
-  ['secondhand', '“X likes this”, “Followed by X”, reposts'],
+  ['secondhand', '“X likes this”, “X commented on this”, reposts'],
+  ['followed', 'Posts from people your connections follow'],
   ['bait', 'Engagement bait, broetry, hashtag spam'],
   ['polls', 'Polls'],
   ['games', 'Puzzle-score posts and the sidebar games card'],

@@ -37,7 +37,6 @@ test('secondhand headers', () => {
     'Mira Q likes this',
     'Theo B and Lina V like this',
     'Omar N follows this page',
-    'Followed by Ines P',
     'Felix W supports this',
     'Neha celebrates this',
     'Arun finds this insightful',
@@ -46,6 +45,20 @@ test('secondhand headers', () => {
   ]) {
     assert.equal(cat(post({ header })), 'secondhand', header);
   }
+});
+
+test('"Followed by X" shows by default and has its own switch', () => {
+  const p = post({ header: 'Followed by Ines P', body: 'A plain post about databases.', notFollowing: true });
+  assert.equal(cat(p), null);
+  assert.equal(cat(p, { categories: { secondhand: true } }), null); // settings saved before the split
+  assert.equal(cat(p, { categories: { followed: true, secondhand: false } }), 'followed');
+});
+
+test('"Followed by X" posts still go through the other filters', () => {
+  const header = 'Followed by Ines P';
+  assert.equal(cat(post({ header, labels: ['Acme', 'Promoted'] })), 'promoted');
+  assert.equal(cat(post({ header, body: 'Meetings need an agenda.\n\nAgree?' })), 'bait');
+  assert.equal(cat(post({ header: 'Followed by Ines P and Theo B likes this' })), 'secondhand');
 });
 
 test('jobs module', () => {
@@ -216,7 +229,8 @@ test('sensitivity thresholds are ordered', () => {
   assert.equal(cat(post({ body }), { sensitivity: 'normal' }), null);
 });
 
-test('defaults have every category on and remove posts completely', () => {
-  assert.ok(Object.values(DEFAULTS.categories).every(Boolean));
+test('defaults have every category but "Followed by" on, and remove posts completely', () => {
+  const off = Object.keys(DEFAULTS.categories).filter((c) => !DEFAULTS.categories[c]);
+  assert.deepEqual(off, ['followed']);
   assert.equal(DEFAULTS.mode, 'remove');
 });

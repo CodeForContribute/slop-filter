@@ -6,7 +6,8 @@ A Chrome extension that removes low-value posts from your LinkedIn feed. By defa
 |---|---|
 | Promoted | "Promoted" and "Promoted by …" posts, and the sidebar display ad |
 | Suggested | Posts with no social context from people you don't follow (a Follow or Connect button next to the name) |
-| Secondhand activity | "X likes this", "X and Y like this", "Followed by X", "X follows this page", "X supports / celebrates / commented on / reposted this" |
+| Secondhand activity | "X likes this", "X and Y like this", "X follows this page", "X supports / celebrates / commented on / reposted this" |
+| Followed by | "Followed by X": posts from people your connections follow. Off by default, so these show |
 | Engagement bait | A score built from "Comment 'X' and I'll send it", ♻️ repost asks, "Agree?", "Follow me for more", "Let that sink in", broetry, emoji or arrow listicles, and hashtag spam |
 | Polls, games, jobs, courses | Poll posts, Queens/Tango/Zip score shares and the sidebar puzzle-games card, "Jobs recommended for you", and LinkedIn Learning |
 | Your keywords | Any phrase you add in the popup |

@@ -20,6 +20,7 @@
     promoted: 'Promoted',
     suggested: 'Suggested',
     secondhand: 'Secondhand activity',
+    followed: 'Followed by',
     bait: 'Engagement bait',
     polls: 'Poll',
     games: 'Game',
@@ -36,6 +37,7 @@
       promoted: true,
       suggested: true,
       secondhand: true,
+      followed: false, // often the only posts left, so shown unless switched on
       bait: true,
       polls: true,
       games: true,
@@ -63,13 +65,15 @@
       '\\breposted this$',
       '\\bfollows? this (page|person|company)$',
       '\\bfollows .+$',
-      '^followed by .+$',
       '\\bis following .+$',
       '\\bwas mentioned in this$',
       '\\bcontributed to this$',
     ].join('|'),
     'i'
   );
+
+  // A post from someone you don't follow, but your connections do.
+  const FOLLOWED_HEADER = /^followed by .+$/i;
 
   // Module titles LinkedIn renders as feed items.
   const JOBS_HEADER =
@@ -243,6 +247,8 @@
     if (header && SECONDHAND_HEADER.test(header) && on.secondhand) {
       return hit('secondhand', snippet(header, 60));
     }
+
+    if (on.followed && FOLLOWED_HEADER.test(header)) return hit('followed', snippet(header, 60));
 
     // 5. Polls, games, courses inside a post.
     if (on.polls && POLL_VOTES.test(postText) && POLL_MARKER.test(postText)) return hit('polls', 'poll');

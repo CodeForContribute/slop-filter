@@ -62,6 +62,7 @@
 [data-sf-cat='promoted'] .sf-label::before { background: #b24020; }
 [data-sf-cat='suggested'] .sf-label::before { background: #8a6ad2; }
 [data-sf-cat='secondhand'] .sf-label::before { background: #5f7a8a; }
+[data-sf-cat='followed'] .sf-label::before { background: #3f8f9a; }
 [data-sf-cat='bait'] .sf-label::before { background: #c37d16; }
 [data-sf-cat='custom'] .sf-label::before { background: #2f8f5b; }
 
