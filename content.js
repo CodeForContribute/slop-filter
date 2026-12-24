@@ -35,6 +35,7 @@
   let wasOnFeed = null;
 
   const PAUSE_AFTER = 20; // hidden posts in a row before loading takes a rest
+  const REST_FROM = 100; // no rests until the feed is this long; short feeds stay fast
   const REST_MS = [1500, 3000, 6000, 12000]; // rests get longer until a post is shown
   const AWAY_MS = 60000; // no input for this long: wait for the user to come back
   const SWEEP_MS = 1000; // at most one whole-page check per this interval
@@ -319,7 +320,7 @@
     const feed = document.querySelector(SEL.feed);
     const active = feed && onFeed() && settings.enabled && settings.mode === 'remove';
     const { run, total } = active ? hiddenRun(feed) : { run: 0, total: 0 };
-    const paused = run >= PAUSE_AFTER;
+    const paused = run >= PAUSE_AFTER && feed.childElementCount >= REST_FROM;
     if (feed) feed.toggleAttribute('data-sf-paused', paused);
 
     let bar = document.querySelector('.sf-pause');

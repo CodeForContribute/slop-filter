@@ -33,7 +33,7 @@ After editing any file, click the reload icon on the extension's card and then r
   - *Normal:* the default.
   - *High:* also catches "Thoughts?", 👇 and "Unpopular opinion".
 - **Hidden posts:** remove completely (the default), or collapse each post to a bar.
-  When posts are removed completely, the feed keeps loading until it finds posts to show. After every 20 hidden posts in a row it rests for 1.5 to 12 seconds so the page stays responsive; **Check now** skips the rest. It waits while the tab is in the background or you've been away for a minute.
+  When posts are removed completely, the feed keeps loading until it finds posts to show. Once about 100 posts have loaded, it rests for 1.5 to 12 seconds after every 20 hidden in a row so the page stays responsive; **Check now** skips the rest. It waits while the tab is in the background or you've been away for a minute.
 - **Also hide posts containing:** your own phrases, one per line.
 - **Never hide posts by:** names that are always shown, even when a rule matches.
 
