@@ -20,8 +20,9 @@
     sidebarGames: '[componentkey="feedRightNavGamesComponentRef"]',
     lazyWrapper: '[data-lazy-mount-id]',
     postImage: 'img[src*="/feedshare-shrink"], img[src*="/feedshare-image"], img[src*="/image-shrink"]',
-    // Its last child is the loader that fetches more posts (see content.css).
-    feed: '[data-testid="mainFeed"]',
+    // "For you" and "Network" tabs. The last child of each is the loader that
+    // fetches more posts (see content.css).
+    feed: '[data-testid="mainFeed"], [data-testid="NetworkFeedListCollection"]',
   };
 
   let settings = mergeSettings();

@@ -60,7 +60,7 @@ The selectors match LinkedIn's feed as of December 2026:
 | Author block | `[role="group"]` |
 | Post photo | `img[src*="/feedshare-shrink"]` and similar |
 | Post text | `[data-testid="expandable-text-box"]` |
-| Feed list and loader | `[data-testid="mainFeed"]`; the loader is its last child |
+| Feed list and loader | `[data-testid="mainFeed"]` ("For you") or `[data-testid="NetworkFeedListCollection"]` ("Network"); the loader is its last child |
 | Header | The blocks between the hidden "Feed post" `<h2>` and the author block |
 
 If posts stop collapsing, open the feed, inspect a post, and update `SEL` in `content.js`.
