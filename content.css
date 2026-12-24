@@ -85,7 +85,7 @@
   display: none !important;
 }
 
-/* Feed paused after a long run of removed posts: hide LinkedIn's loader (the
+/* Feed resting after a long run of removed posts: hide LinkedIn's loader (the
    only feed item that isn't lazy-mounted) so it stops fetching. */
 [data-sf-paused] > :last-child:not([data-lazy-mount-id]) {
   display: none !important;

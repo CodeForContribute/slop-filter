@@ -32,7 +32,9 @@
   let sweepTimer = 0;
   let wasOnFeed = null;
 
-  const PAUSE_AFTER = 20; // hidden posts in a row before loading pauses
+  const PAUSE_AFTER = 20; // hidden posts in a row before loading takes a rest
+  const REST_MS = [3000, 6000, 12000, 20000]; // rests get longer until a post is shown
+  const AWAY_MS = 60000; // no input for this long: wait for the user to come back
   const SWEEP_MS = 1000; // at most one whole-page check per this interval
 
   // ---- text extraction ---------------------------------------------------
@@ -238,35 +240,67 @@
     if (wrap) wrap.classList.toggle('sf-removed-wrap', remove);
   }
 
-  // ---- pausing the feed --------------------------------------------------
+  // ---- pacing the feed ---------------------------------------------------
 
   // Removed posts take no space, so LinkedIn's loader stays on screen and it
-  // fetches forever. After a long run of hidden posts, hide the loader and
-  // offer a button instead. Collapsed posts take up space, so they don't need it.
-  const passed = new WeakSet(); // posts already there when "Load more" was clicked
+  // fetches nonstop, freezing the page. After a long run of hidden posts, hide
+  // the loader for a moment, then carry on until there is something to show.
+  // Collapsed posts take up space, so they don't need it.
+  const passed = new WeakSet(); // posts already there when loading last resumed
+  let rests = 0; // rests taken since the last visible post
+  let restTimer = 0;
+  let restOver = false;
+  let lastActive = Date.now();
 
-  // Hidden posts at the end of the feed, back to a visible or passed one.
+  // Hidden posts at the end of the feed: `run` since loading last resumed,
+  // `total` since the last visible post (counted only once `run` is long enough).
   function hiddenRun(feed) {
     let run = 0;
+    let total = 0;
+    let counting = true;
     for (let item = feed.lastElementChild; item; item = item.previousElementSibling) {
       const post = item.querySelector(SEL.post);
       if (!post || !post.hasAttribute('data-sf-sig')) continue; // loader, or not filled in yet
-      if (passed.has(post) || !post.hasAttribute('data-sf-cat')) break;
-      run++;
+      if (passed.has(post)) counting = false;
+      if (!post.hasAttribute('data-sf-cat')) {
+        if (counting) rests = 0; // found something new to show
+        break;
+      }
+      if (counting) run++;
+      else if (run < PAUSE_AFTER) break;
+      total++;
     }
-    return run;
+    return { run, total };
   }
 
-  function makePauseBar(feed) {
+  function resume() {
+    const feed = document.querySelector(SEL.feed);
+    if (feed) for (const post of feed.querySelectorAll(SEL.post)) passed.add(post);
+    updatePause();
+  }
+
+  // Carry on after a rest, but only while someone is looking at the page.
+  function resumeIfWatched() {
+    if (!restOver || document.hidden || Date.now() - lastActive > AWAY_MS) return;
+    rests++;
+    resume();
+  }
+
+  function onActivity() {
+    lastActive = Date.now();
+    if (restOver) resumeIfWatched();
+  }
+
+  function makePauseBar() {
     const bar = document.createElement('div');
     bar.className = 'sf-pause';
     const label = document.createElement('span');
     const more = document.createElement('button');
     more.type = 'button';
-    more.textContent = 'Load more';
+    more.textContent = 'Check now';
     more.addEventListener('click', () => {
-      for (const post of feed.querySelectorAll(SEL.post)) passed.add(post);
-      updatePause();
+      rests = 0;
+      resume();
     });
     bar.append(label, more);
     return bar;
@@ -275,7 +309,7 @@
   function updatePause() {
     const feed = document.querySelector(SEL.feed);
     const active = feed && onFeed() && settings.enabled && settings.mode === 'remove';
-    const run = active ? hiddenRun(feed) : 0;
+    const { run, total } = active ? hiddenRun(feed) : { run: 0, total: 0 };
     const paused = run >= PAUSE_AFTER;
     if (feed) feed.toggleAttribute('data-sf-paused', paused);
 
@@ -284,12 +318,23 @@
       bar.remove();
       bar = null;
     }
-    if (!paused) return;
+    if (!paused) {
+      clearTimeout(restTimer);
+      restTimer = 0;
+      restOver = false;
+      return;
+    }
+    if (!restTimer) {
+      restTimer = setTimeout(() => {
+        restOver = true;
+        resumeIfWatched();
+      }, REST_MS[Math.min(rests, REST_MS.length - 1)]);
+    }
     if (!bar) {
-      bar = makePauseBar(feed);
+      bar = makePauseBar();
       feed.after(bar);
     }
-    const text = run + ' posts hidden';
+    const text = total + ' posts hidden, still looking…';
     if (bar.firstChild.textContent !== text) bar.firstChild.textContent = text;
   }
 
@@ -458,6 +503,13 @@
       for (const cat of hiddenBySig.values()) byCategory[cat] = (byCategory[cat] || 0) + 1;
       reply({ onFeed: onFeed(), total: hiddenBySig.size, byCategory });
     }
+  });
+
+  for (const type of ['pointermove', 'wheel', 'scroll', 'keydown', 'touchstart']) {
+    addEventListener(type, onActivity, { passive: true, capture: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) onActivity();
   });
 
   const observer = new MutationObserver(onMutations);

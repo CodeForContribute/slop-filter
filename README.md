@@ -30,7 +30,7 @@ After editing any file, click the reload icon on the extension's card and then r
   - *Normal:* the default.
   - *High:* also catches "Thoughts?", 👇 and "Unpopular opinion".
 - **Hidden posts:** remove completely (the default), or collapse each post to a bar.
-  When posts are removed completely, loading pauses after 20 hidden posts in a row and a **Load more** button appears. Otherwise LinkedIn would keep fetching posts to fill the empty space.
+  When posts are removed completely, the feed keeps loading until it finds posts to show. After every 20 hidden posts in a row it rests for 3 to 20 seconds so the page stays responsive; **Check now** skips the rest. It waits while the tab is in the background or you've been away for a minute.
 - **Also hide posts containing:** your own phrases, one per line.
 - **Never hide posts by:** names that are always shown, even when a rule matches.
 
