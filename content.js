@@ -23,8 +23,14 @@
 
   let settings = mergeSettings();
   const hiddenBySig = new Map(); // sig -> category, for the popup's count
-  let dirtyRoots = new Set(); // posts with DOM changes since the last scan
+  let ready = false; // stored settings loaded; nothing is scanned before that
+  let pending = new Set(); // new or changed posts to look at in the next scan
+  let fullScan = true; // the next scan checks the whole page, not just `pending`
   let scheduled = false;
+  let sweepTimer = 0;
+  let wasOnFeed = null;
+
+  const SWEEP_MS = 1000; // at most one whole-page check per this interval
 
   // ---- text extraction ---------------------------------------------------
 
@@ -109,18 +115,22 @@
     const boxes = [...root.querySelectorAll(SEL.body)].filter((b) => !reaction || precedes(b, reaction));
     const body = boxes.map(textWithBreaks).join('\n\n');
 
-    // Everything above the action bar, for polls / courses.
-    let postText;
-    if (reaction) {
-      const range = document.createRange();
-      range.setStart(root, 0);
-      range.setEndBefore(reaction);
-      postText = range.toString();
-    } else {
-      postText = root.textContent;
-    }
-
-    return { header, labels, author, body, postText, notFollowing };
+    return {
+      header,
+      labels,
+      author,
+      body,
+      notFollowing,
+      // Everything above the action bar, for polls / courses. Lazy: only
+      // needed when the post is (re)classified.
+      get postText() {
+        if (!reaction) return root.textContent;
+        const range = document.createRange();
+        range.setStart(root, 0);
+        range.setEndBefore(reaction);
+        return range.toString();
+      },
+    };
   }
 
   function hash(s) {
@@ -173,37 +183,56 @@
     return wrap && wrap.querySelectorAll(SEL.post).length === 1 ? wrap : null;
   }
 
+  // Not querySelector(':scope > .sf-bar'): that walks the whole post on a miss.
+  function findBar(root) {
+    for (const child of root.children) if (child.classList.contains('sf-bar')) return child;
+    return null;
+  }
+
+  // False when a LinkedIn re-render dropped our bar or class.
+  function isIntact(root) {
+    const applied = settings.mode === 'remove' ? root.classList.contains('sf-removed') : !!findBar(root);
+    return applied === root.hasAttribute('data-sf-cat');
+  }
+
   function unhide(root) {
     const wrap = postWrapper(root);
     if (wrap) wrap.classList.remove('sf-removed-wrap');
     root.classList.remove('sf-collapsed', 'sf-removed', 'sf-revealed');
     root.removeAttribute('data-sf-cat');
     root.removeAttribute('data-sf-reason');
-    const bar = root.querySelector(':scope > .sf-bar');
+    const bar = findBar(root);
     if (bar) bar.remove();
   }
 
-  function hide(root, verdict, author) {
+  function cardColor(root) {
+    const card = [...root.children].find((c) => !c.classList.contains('sf-bar'));
+    const bg = card && getComputedStyle(card).backgroundColor;
+    return bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '';
+  }
+
+  function hide(root, verdict, author, color) {
+    const remove = settings.mode === 'remove';
     const key = verdict.category + '|' + verdict.reason;
-    const bar = root.querySelector(':scope > .sf-bar');
-    if (root.getAttribute('data-sf-reason') !== key || !bar) {
+    const bar = findBar(root);
+    if (remove) {
+      // Nothing to click when the post is gone, so no bar.
       if (bar) bar.remove();
-      const card = root.firstElementChild;
+      root.classList.remove('sf-revealed');
+    } else if (root.getAttribute('data-sf-reason') !== key || !bar) {
+      if (bar) bar.remove();
       const fresh = makeBar(root, verdict, author);
       // Match the card colour so the bar fits light and dark themes.
-      if (card) {
-        const bg = getComputedStyle(card).backgroundColor;
-        if (bg && bg !== 'rgba(0, 0, 0, 0)') fresh.style.backgroundColor = bg;
-      }
+      if (color) fresh.style.backgroundColor = color;
       root.prepend(fresh);
       root.classList.remove('sf-revealed');
     }
     root.setAttribute('data-sf-cat', verdict.category);
     root.setAttribute('data-sf-reason', key);
-    root.classList.toggle('sf-collapsed', settings.mode !== 'remove');
-    root.classList.toggle('sf-removed', settings.mode === 'remove');
+    root.classList.toggle('sf-collapsed', !remove);
+    root.classList.toggle('sf-removed', remove);
     const wrap = postWrapper(root);
-    if (wrap) wrap.classList.toggle('sf-removed-wrap', settings.mode === 'remove');
+    if (wrap) wrap.classList.toggle('sf-removed-wrap', remove);
   }
 
   // ---- scanning ----------------------------------------------------------
@@ -240,61 +269,127 @@
 
   function scan() {
     scheduled = false;
-    hideWidgets();
-    const dirty = dirtyRoots;
-    dirtyRoots = new Set();
-    if (!onFeed()) return;
+    const full = fullScan;
+    const roots = full ? document.querySelectorAll(SEL.post) : pending;
+    const changed = pending;
+    fullScan = false;
+    pending = new Set();
+    if (full) hideWidgets();
+    if (onFeed()) {
+      if (settings.enabled) scanPosts(roots, changed);
+      else for (const root of document.querySelectorAll('[data-sf-cat]')) unhide(root);
+    }
+    // Drop the records of our own edits, or each hidden post is scanned twice.
+    observer.takeRecords();
+  }
 
-    for (const root of document.querySelectorAll(SEL.post)) {
-      const hasBar = !!root.querySelector(':scope > .sf-bar');
-      const marked = root.hasAttribute('data-sf-cat');
+  function scanPosts(roots, changed) {
+    const toHide = [];
+    for (const root of roots) {
+      if (!root.isConnected) continue;
       // Only look again at new posts, posts that changed, or lost their bar.
-      if (root.hasAttribute('data-sf-sig') && !dirty.has(root) && marked === hasBar) continue;
+      const intact = isIntact(root);
+      if (intact && root.hasAttribute('data-sf-sig') && !changed.has(root)) continue;
 
       const post = extract(root);
       // Skip shells LinkedIn hasn't filled in yet.
       if (!post.header && !post.body && !post.labels.length) continue;
 
       const sig = hash(post.header + '\u0001' + post.labels.join('|') + '\u0001' + post.body);
-      if (root.getAttribute('data-sf-sig') === sig && marked === hasBar) continue;
+      if (intact && root.getAttribute('data-sf-sig') === sig) continue;
       root.setAttribute('data-sf-sig', sig);
 
       const verdict = classify(post, settings);
       if (verdict) {
-        hide(root, verdict, post.author);
+        toHide.push({ root, verdict, author: post.author });
         hiddenBySig.set(sig, verdict.category);
       } else {
-        if (marked || hasBar) unhide(root);
+        if (root.hasAttribute('data-sf-cat') || !intact) unhide(root);
         hiddenBySig.delete(sig);
       }
     }
+    // Read every colour before the first write: one style recalc, not one per post.
+    if (settings.mode !== 'remove') for (const h of toHide) h.color = cardColor(h.root);
+    for (const h of toHide) hide(h.root, h.verdict, h.author, h.color);
   }
 
   function schedule() {
-    if (scheduled) return;
+    if (scheduled || !ready) return;
     scheduled = true;
     if ('requestIdleCallback' in window) requestIdleCallback(scan, { timeout: 400 });
     else setTimeout(scan, 150);
   }
 
+  function scheduleFull() {
+    fullScan = true;
+    schedule();
+  }
+
+  // Safety net for changes onMutations can't attribute to a post, such as
+  // LinkedIn setting a componentkey or wiping our class after insertion.
+  function scheduleSweep() {
+    if (sweepTimer) return;
+    sweepTimer = setTimeout(() => {
+      sweepTimer = 0;
+      if (settings.enabled && onFeed()) scheduleFull();
+    }, SWEEP_MS);
+  }
+
   function rescanAll() {
     hiddenBySig.clear();
     for (const root of document.querySelectorAll('[data-sf-sig]')) root.removeAttribute('data-sf-sig');
-    schedule();
+    scheduleFull();
+  }
+
+  const WIDGET_SEL = WIDGETS.map((w) => w.sel).join(',');
+  const WANTED = SEL.post + ',' + WIDGET_SEL;
+
+  function onMutations(mutations) {
+    if (!ready) return;
+    const feed = onFeed();
+    if (feed !== wasOnFeed) {
+      wasOnFeed = feed;
+      scheduleFull();
+      return;
+    }
+    if (!feed || !settings.enabled) return;
+
+    const seen = new Set();
+    for (const m of mutations) {
+      if (!seen.has(m.target)) {
+        seen.add(m.target);
+        const root = m.target.closest && m.target.closest(SEL.post);
+        if (root) pending.add(root);
+      }
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== Node.ELEMENT_NODE) continue;
+        if (n.matches(WANTED)) found(n);
+        if (n.firstElementChild) for (const el of n.querySelectorAll(WANTED)) found(el);
+      }
+    }
+    if (pending.size || fullScan) schedule();
+    scheduleSweep();
+  }
+
+  function found(el) {
+    if (el.matches(WIDGET_SEL)) fullScan = true;
+    else pending.add(el);
   }
 
   // ---- wiring ------------------------------------------------------------
 
   chrome.storage.sync.get(null, (stored) => {
     settings = mergeSettings(stored);
-    schedule();
+    ready = true;
+    wasOnFeed = onFeed();
+    scheduleFull();
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
     chrome.storage.sync.get(null, (stored) => {
       settings = mergeSettings(stored);
-      rescanAll();
+      if (ready) rescanAll();
     });
   });
 
@@ -306,13 +401,6 @@
     }
   });
 
-  new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      const el = m.target.nodeType === Node.ELEMENT_NODE ? m.target : m.target.parentElement;
-      const root = el && el.closest(SEL.post);
-      if (root) dirtyRoots.add(root);
-    }
-    schedule();
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  schedule();
+  const observer = new MutationObserver(onMutations);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
