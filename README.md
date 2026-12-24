@@ -1,4 +1,4 @@
-# Slop Filter
+# SlopFilter
 
 A Chrome extension that removes low-value posts from your LinkedIn feed. By default they disappear completely; you can switch to collapsing each one to a thin bar you can click to reveal. Everything runs locally: there are no network requests, no analytics and no API keys.
 

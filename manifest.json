@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Slop Filter",
+  "name": "SlopFilter",
   "version": "1.0.0",
   "description": "Collapses promoted posts, engagement bait, secondhand activity, polls, games and job modules in your LinkedIn feed. Runs locally.",
   "permissions": ["storage"],
@@ -13,7 +13,7 @@
     }
   ],
   "action": {
-    "default_title": "Slop Filter",
+    "default_title": "SlopFilter",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

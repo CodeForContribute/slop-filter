@@ -1,5 +1,5 @@
 /*
- * Slop Filter: DOM layer for the LinkedIn feed.
+ * SlopFilter: DOM layer for the LinkedIn feed.
  * Finds feed posts, pulls out their text, asks rules.js for a verdict and
  * collapses matching posts behind a thin bar. Nothing leaves the page.
  */

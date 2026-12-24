@@ -1,4 +1,4 @@
-/* Slop Filter: collapsed-post bar. Colours inherit from the page so it suits
+/* SlopFilter: collapsed-post bar. Colours inherit from the page so it suits
    LinkedIn's light and dark themes; content.js copies the card background. */
 
 .sf-collapsed:not(.sf-revealed) > :not(.sf-bar) {

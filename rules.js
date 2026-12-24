@@ -1,5 +1,5 @@
 /*
- * Slop Filter: pure classifier. No DOM access, so it runs in the content
+ * SlopFilter: pure classifier. No DOM access, so it runs in the content
  * script and in Node tests alike.
  *
  * classify(post, settings) -> { category, reason } | null
