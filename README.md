@@ -9,6 +9,8 @@ A Chrome extension that removes low-value posts from your LinkedIn feed. By defa
 | Secondhand activity | "X likes this", "X and Y like this", "X follows this page", "X supports / celebrates / commented on / reposted this" |
 | Followed by | "Followed by X": posts from people your connections follow. Off by default, so these show |
 | Engagement bait | A score built from "Comment 'X' and I'll send it", ♻️ repost asks, "Agree?", "Follow me for more", "Let that sink in", broetry, emoji or arrow listicles, and hashtag spam |
+| Self-promotion | Career stories and announcements about the author: "starting a new position", "was a dream", "my last day at" |
+| Image post | Any post with a picture of its own, including charts and diagrams. Videos, documents and link previews stay |
 | Polls, games, jobs, courses | Poll posts, Queens/Tango/Zip score shares and the sidebar puzzle-games card, "Jobs recommended for you", and LinkedIn Learning |
 | Your keywords | Any phrase you add in the popup |
 
@@ -31,7 +33,7 @@ After editing any file, click the reload icon on the extension's card and then r
   - *Normal:* the default.
   - *High:* also catches "Thoughts?", 👇 and "Unpopular opinion".
 - **Hidden posts:** remove completely (the default), or collapse each post to a bar.
-  When posts are removed completely, the feed keeps loading until it finds posts to show. After every 20 hidden posts in a row it rests for 3 to 20 seconds so the page stays responsive; **Check now** skips the rest. It waits while the tab is in the background or you've been away for a minute.
+  When posts are removed completely, the feed keeps loading until it finds posts to show. After every 20 hidden posts in a row it rests for 1.5 to 12 seconds so the page stays responsive; **Check now** skips the rest. It waits while the tab is in the background or you've been away for a minute.
 - **Also hide posts containing:** your own phrases, one per line.
 - **Never hide posts by:** names that are always shown, even when a rule matches.
 
@@ -56,6 +58,7 @@ The selectors match LinkedIn's feed as of December 2026:
 |---|---|
 | Post root | `[componentkey^="expanded"][componentkey*="FeedType_"]` |
 | Author block | `[role="group"]` |
+| Post photo | `img[src*="/feedshare-shrink"]` and similar |
 | Post text | `[data-testid="expandable-text-box"]` |
 | Feed list and loader | `[data-testid="mainFeed"]`; the loader is its last child |
 | Header | The blocks between the hidden "Feed post" `<h2>` and the author block |

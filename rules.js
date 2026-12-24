@@ -11,6 +11,7 @@
  *   body:         post commentary, with "\n" line breaks
  *   postText:     every bit of text in the post above the action bar (no comments)
  *   notFollowing: true when the author block shows a Follow / Connect button
+ *   hasImage:     true when the post has a picture of its own
  * }
  */
 (function (root) {
@@ -22,6 +23,8 @@
     secondhand: 'Secondhand activity',
     followed: 'Followed by',
     bait: 'Engagement bait',
+    selfpromo: 'Self-promotion',
+    images: 'Image post',
     polls: 'Poll',
     games: 'Game',
     jobs: 'Jobs module',
@@ -39,6 +42,8 @@
       secondhand: true,
       followed: false, // often the only posts left, so shown unless switched on
       bait: true,
+      selfpromo: true,
+      images: true,
       polls: true,
       games: true,
       jobs: true,
@@ -190,6 +195,52 @@
     return { score, signals };
   }
 
+  // ---- self-promotion ----------------------------------------------------
+
+  // The author's own career as the subject: [weight, regex].
+  // A post is hidden when its weights add up to SELF_PROMO_MIN.
+  const SELF_PROMO_MIN = 3;
+  const FEELING = '(thrilled|humbled|excited|happy|glad|delighted|elated|proud|grateful|honou?red|pleased|blessed)';
+  const SELF_PROMO = [
+    [3, new RegExp('\\b' + FEELING + ' to (share|announce)( that)? (i|my)\\b', 'i')],
+    [3, new RegExp('\\b' + FEELING + ' to (be|have been) (named|recogni[sz]ed|featured|selected|awarded|promoted)\\b', 'i')],
+    [3, /\b(i'?m|i am|i'?ll be|i will be|i'?ve|i have|i) (just )?(starting|started|joining|joined)\b.{0,60}\b(position|role|job|chapter|as an?)\b/i],
+    [3, /\bi (was|got|have been|just got)( recently)? promoted\b|\bi'?ve been promoted\b/i],
+    [3, /\bmy (last|first) (working )?(day|week) (at|with)\b/i],
+    [3, /\b(life|career|personal|professional) update\b/i],
+    [2, /\b(was|is|been) (a|my) (childhood |lifelong )?dream\b|\bdream (job|company|come true)\b/i],
+    [2, /\b(new|next|closing (this|a|the)) chapter\b/i],
+    [2, /\b(my )?younger (me|self)\b|\bpinch me\b/i],
+    [2, /\bi (finally )?(cracked|cleared) \w+/i],
+    [2, /\b(work anniversary|\d+ years? (at|with) [A-Z]\w+ today)\b/],
+    [2, /\b(i|we) (just )?(hit|crossed|reached) [\d,.]+\s*k?\+? (followers|connections|subscribers)\b/i],
+    [1, /\bmy (own )?(journey|story)\b/i],
+    [1, /\bi (left|quit|resigned)\b|\bi'?m leaving\b|\bleaving (it|\w+) was\b/i],
+    [1, /\bi (was|got) (rejected|laid off)\b/i],
+    [1, /\bnever (part of|in) (the|my) plan\b/i],
+    [1, /\b\w+ years ago,? (today )?i\b|\bi never (imagined|thought|dreamed)\b/i],
+  ];
+  // Signs the post teaches or ships something.
+  const SUBSTANCE =
+    /```|\b(github\.com|arxiv\.org|open[- ]sourc(e|ed|ing)|benchmarks?|p99|latency|throughput|postmortem|source code)\b/i;
+
+  function selfPromoScore(body) {
+    let score = 0;
+    let label = '';
+    let top = 0;
+    for (const [weight, re] of SELF_PROMO) {
+      const m = (body || '').match(re);
+      if (!m) continue;
+      score += weight;
+      if (weight > top) {
+        top = weight;
+        label = '“' + snippet(m[0], 40) + '”';
+      }
+    }
+    if (score && SUBSTANCE.test(body)) score -= 2;
+    return { score: Math.max(0, score), label };
+  }
+
   // ---- classify ----------------------------------------------------------
 
   function norm(s) {
@@ -265,7 +316,13 @@
       if (score >= threshold) return hit('bait', signals[0].label);
     }
 
-    // 7. Your own keywords.
+    // 7. Self-promotion.
+    if (on.selfpromo) {
+      const { score, label } = selfPromoScore(body);
+      if (score >= SELF_PROMO_MIN) return hit('selfpromo', label);
+    }
+
+    // 8. Your own keywords.
     if (settings.keywords.length) {
       const hay = (header + '\n' + author + '\n' + postText).toLowerCase();
       for (const kw of settings.keywords) {
@@ -274,13 +331,16 @@
       }
     }
 
-    // 8. Suggested: no social context, and you don't follow the author.
+    // 9. Suggested: no social context, and you don't follow the author.
     if (on.suggested && post.notFollowing && !header) return hit('suggested', "you don't follow " + (author || 'them'));
+
+    // 10. Any post with a picture.
+    if (on.images && post.hasImage) return hit('images', 'image post');
 
     return null;
   }
 
-  const api = { classify, baitScore, mergeSettings, CATEGORIES, DEFAULTS, BAIT_THRESHOLD };
+  const api = { classify, baitScore, selfPromoScore, mergeSettings, CATEGORIES, DEFAULTS, BAIT_THRESHOLD };
   root.SlopRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

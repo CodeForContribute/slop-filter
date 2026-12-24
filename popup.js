@@ -8,6 +8,8 @@ const CATEGORY_ROWS = [
   ['secondhand', '“X likes this”, “X commented on this”, reposts'],
   ['followed', 'Posts from people your connections follow'],
   ['bait', 'Engagement bait, broetry, hashtag spam'],
+  ['selfpromo', 'Career stories and announcements about the author'],
+  ['images', 'Every post with a picture, charts and diagrams too'],
   ['polls', 'Polls'],
   ['games', 'Puzzle-score posts and the sidebar games card'],
   ['jobs', '“Jobs recommended for you” modules'],

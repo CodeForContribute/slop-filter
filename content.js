@@ -19,6 +19,7 @@
     sidebarAd: '[componentkey="MainFeedDesktopNav_feed_ad"]',
     sidebarGames: '[componentkey="feedRightNavGamesComponentRef"]',
     lazyWrapper: '[data-lazy-mount-id]',
+    postImage: 'img[src*="/feedshare-shrink"], img[src*="/feedshare-image"], img[src*="/image-shrink"]',
     // Its last child is the loader that fetches more posts (see content.css).
     feed: '[data-testid="mainFeed"]',
   };
@@ -33,7 +34,7 @@
   let wasOnFeed = null;
 
   const PAUSE_AFTER = 20; // hidden posts in a row before loading takes a rest
-  const REST_MS = [3000, 6000, 12000, 20000]; // rests get longer until a post is shown
+  const REST_MS = [1500, 3000, 6000, 12000]; // rests get longer until a post is shown
   const AWAY_MS = 60000; // no input for this long: wait for the user to come back
   const SWEEP_MS = 1000; // at most one whole-page check per this interval
 
@@ -136,6 +137,13 @@
         return range.toString();
       },
     };
+  }
+
+  // The post's own picture: not avatars, link previews, documents or comments.
+  function hasImage(root) {
+    const reaction = root.querySelector(SEL.reactionButton);
+    const img = root.querySelector(SEL.postImage);
+    return !!img && (!reaction || precedes(img, reaction));
   }
 
   function hash(s) {
@@ -399,8 +407,11 @@
       // Skip shells LinkedIn hasn't filled in yet.
       if (!post.header && !post.body && !post.labels.length) continue;
 
-      const sig = hash(post.header + '\u0001' + post.labels.join('|') + '\u0001' + post.body);
-      if (intact && root.getAttribute('data-sf-sig') === sig) continue;
+      post.hasImage = hasImage(root);
+      const sig = hash([post.header, post.labels.join('|'), post.body, post.hasImage].join('\u0001'));
+      const oldSig = root.getAttribute('data-sf-sig');
+      if (intact && oldSig === sig) continue;
+      if (oldSig && oldSig !== sig) hiddenBySig.delete(oldSig);
       root.setAttribute('data-sf-sig', sig);
 
       const verdict = classify(post, settings);
@@ -415,6 +426,17 @@
     // Read every colour before the first write: one style recalc, not one per post.
     if (settings.mode !== 'remove') for (const h of toHide) h.color = cardColor(h.root);
     for (const h of toHide) hide(h.root, h.verdict, h.author, h.color);
+  }
+
+  // Filter these posts at once. From onMutations this runs before the browser
+  // paints, so a new post that gets hidden is never seen.
+  function scanNow(posts) {
+    if (!settings.enabled || !onFeed()) return;
+    const set = new Set(posts);
+    for (const post of set) pending.delete(post);
+    scanPosts(set, set);
+    updatePause();
+    observer.takeRecords();
   }
 
   function schedule() {
@@ -471,6 +493,9 @@
         if (n.firstElementChild) for (const el of n.querySelectorAll(WANTED)) found(el);
       }
     }
+    // Posts already filtered once can wait for an idle moment.
+    const fresh = [...pending].filter((post) => !post.hasAttribute('data-sf-sig'));
+    if (fresh.length) scanNow(fresh);
     if (pending.size || fullScan) schedule();
     scheduleSweep();
   }

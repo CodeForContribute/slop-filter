@@ -3,7 +3,7 @@
 // live feed (header line, author-block labels, body with line breaks).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classify, baitScore, DEFAULTS } = require('../rules.js');
+const { classify, baitScore, selfPromoScore, DEFAULTS } = require('../rules.js');
 
 const post = (o) => ({
   header: '',
@@ -156,6 +156,29 @@ test('custom keyword', () => {
   assert.equal(cat(p, { keywords: ['airdrop'] }), 'custom');
 });
 
+test('self-promotion', () => {
+  for (const body of [
+    'Happy to share that I am starting a new position as Staff Engineer at Acme!',
+    "I'm joining Acme as a Senior Engineer.",
+    'Getting into Acme was a dream.\nLeaving it was never part of the plan.',
+    'Today was my last day at Acme. So many memories.',
+    'I got promoted to Principal Engineer this week.',
+  ]) {
+    assert.equal(cat(post({ body })), 'selfpromo', body);
+  }
+});
+
+test('a single career remark is not enough', () => {
+  assert.equal(cat(post({ body: 'Getting into Acme was a dream.\nIt taught me a lot about people.' })), null);
+});
+
+test('image posts', () => {
+  const p = post({ body: 'The state of software engineering in 2026.', hasImage: true });
+  assert.equal(cat(p), 'images');
+  assert.equal(cat(p, { allowAuthors: ['asha rao'] }), null);
+  assert.equal(cat(p, { categories: { images: false } }), null);
+});
+
 // ---- things that must stay -------------------------------------------
 
 test('plain update from someone you follow', () => {
@@ -204,6 +227,19 @@ test('repost with your own words has no secondhand header', () => {
 test('company post with a few hashtags stays', () => {
   const body = 'We are opening a new office in Pune next month, with roles across engineering and design.\n\n#hiring #pune #engineering';
   assert.equal(cat(post({ body })), null);
+});
+
+test('sharing work rather than oneself is not self-promotion', () => {
+  for (const body of [
+    'Excited to share our new paper on vector search.',
+    'We are happy to announce version 2.0 of our storage engine.',
+    'The next chapter covers B-trees. Source code is on github.com/acme/btree.',
+    'I left the default page size and latency doubled. Here is the benchmark.',
+    'We are hiring two backend engineers to join the storage team.',
+  ]) {
+    assert.equal(selfPromoScore(body).score, 0, body);
+    assert.equal(cat(post({ body })), null, body);
+  }
 });
 
 // ---- settings ----------------------------------------------------------
