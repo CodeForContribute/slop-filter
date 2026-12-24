@@ -19,6 +19,8 @@
     sidebarAd: '[componentkey="MainFeedDesktopNav_feed_ad"]',
     sidebarGames: '[componentkey="feedRightNavGamesComponentRef"]',
     lazyWrapper: '[data-lazy-mount-id]',
+    // Its last child is the loader that fetches more posts (see content.css).
+    feed: '[data-testid="mainFeed"]',
   };
 
   let settings = mergeSettings();
@@ -30,6 +32,7 @@
   let sweepTimer = 0;
   let wasOnFeed = null;
 
+  const PAUSE_AFTER = 20; // hidden posts in a row before loading pauses
   const SWEEP_MS = 1000; // at most one whole-page check per this interval
 
   // ---- text extraction ---------------------------------------------------
@@ -235,6 +238,61 @@
     if (wrap) wrap.classList.toggle('sf-removed-wrap', remove);
   }
 
+  // ---- pausing the feed --------------------------------------------------
+
+  // Removed posts take no space, so LinkedIn's loader stays on screen and it
+  // fetches forever. After a long run of hidden posts, hide the loader and
+  // offer a button instead. Collapsed posts take up space, so they don't need it.
+  const passed = new WeakSet(); // posts already there when "Load more" was clicked
+
+  // Hidden posts at the end of the feed, back to a visible or passed one.
+  function hiddenRun(feed) {
+    let run = 0;
+    for (let item = feed.lastElementChild; item; item = item.previousElementSibling) {
+      const post = item.querySelector(SEL.post);
+      if (!post || !post.hasAttribute('data-sf-sig')) continue; // loader, or not filled in yet
+      if (passed.has(post) || !post.hasAttribute('data-sf-cat')) break;
+      run++;
+    }
+    return run;
+  }
+
+  function makePauseBar(feed) {
+    const bar = document.createElement('div');
+    bar.className = 'sf-pause';
+    const label = document.createElement('span');
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.textContent = 'Load more';
+    more.addEventListener('click', () => {
+      for (const post of feed.querySelectorAll(SEL.post)) passed.add(post);
+      updatePause();
+    });
+    bar.append(label, more);
+    return bar;
+  }
+
+  function updatePause() {
+    const feed = document.querySelector(SEL.feed);
+    const active = feed && onFeed() && settings.enabled && settings.mode === 'remove';
+    const run = active ? hiddenRun(feed) : 0;
+    const paused = run >= PAUSE_AFTER;
+    if (feed) feed.toggleAttribute('data-sf-paused', paused);
+
+    let bar = document.querySelector('.sf-pause');
+    if (bar && (!paused || bar.previousElementSibling !== feed)) {
+      bar.remove();
+      bar = null;
+    }
+    if (!paused) return;
+    if (!bar) {
+      bar = makePauseBar(feed);
+      feed.after(bar);
+    }
+    const text = run + ' posts hidden';
+    if (bar.firstChild.textContent !== text) bar.firstChild.textContent = text;
+  }
+
   // ---- scanning ----------------------------------------------------------
 
   function onFeed() {
@@ -279,6 +337,7 @@
       if (settings.enabled) scanPosts(roots, changed);
       else for (const root of document.querySelectorAll('[data-sf-cat]')) unhide(root);
     }
+    updatePause();
     // Drop the records of our own edits, or each hidden post is scanned twice.
     observer.takeRecords();
   }

@@ -30,6 +30,7 @@ After editing any file, click the reload icon on the extension's card and then r
   - *Normal:* the default.
   - *High:* also catches "Thoughts?", 👇 and "Unpopular opinion".
 - **Hidden posts:** remove completely (the default), or collapse each post to a bar.
+  When posts are removed completely, loading pauses after 20 hidden posts in a row and a **Load more** button appears. Otherwise LinkedIn would keep fetching posts to fill the empty space.
 - **Also hide posts containing:** your own phrases, one per line.
 - **Never hide posts by:** names that are always shown, even when a rule matches.
 
@@ -55,6 +56,7 @@ The selectors match LinkedIn's feed as of December 2026:
 | Post root | `[componentkey^="expanded"][componentkey*="FeedType_"]` |
 | Author block | `[role="group"]` |
 | Post text | `[data-testid="expandable-text-box"]` |
+| Feed list and loader | `[data-testid="mainFeed"]`; the loader is its last child |
 | Header | The blocks between the hidden "Feed post" `<h2>` and the author block |
 
 If posts stop collapsing, open the feed, inspect a post, and update `SEL` in `content.js`.

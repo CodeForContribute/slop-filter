@@ -84,3 +84,33 @@
 .sf-widget-hidden {
   display: none !important;
 }
+
+/* Feed paused after a long run of removed posts: hide LinkedIn's loader (the
+   only feed item that isn't lazy-mounted) so it stops fetching. */
+[data-sf-paused] > :last-child:not([data-lazy-mount-id]) {
+  display: none !important;
+}
+
+.sf-pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  font: 400 14px/1.35 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+.sf-pause button {
+  padding: 6px 16px;
+  border: 1px solid currentColor;
+  border-radius: 16px;
+  background: none;
+  color: #0a66c2;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sf-pause button:hover {
+  text-decoration: underline;
+}
