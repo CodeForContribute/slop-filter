@@ -3,7 +3,7 @@
 // live feed (header line, author-block labels, body with line breaks).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classify, baitScore, selfPromoScore, DEFAULTS } = require('../rules.js');
+const { classify, isFeedPath, baitScore, selfPromoScore, DEFAULTS } = require('../rules.js');
 
 const post = (o) => ({
   header: '',
@@ -269,4 +269,18 @@ test('defaults have every category but "Followed by" on, and remove posts comple
   const off = Object.keys(DEFAULTS.categories).filter((c) => !DEFAULTS.categories[c]);
   assert.deepEqual(off, ['followed']);
   assert.equal(DEFAULTS.mode, 'remove');
+});
+
+test('runs on the feed but not on a single opened post', () => {
+  for (const p of ['/feed', '/feed/', '/feed/foryou/', '/feed/network/']) assert.equal(isFeedPath(p), true, p);
+  for (const p of [
+    '/feed/update/urn:li:share:123/',
+    '/feed/update/urn:li:activity:123',
+    '/feed/update',
+    '/in/someone/recent-activity/all/',
+    '/feedback/',
+    '/sharing/compose',
+  ]) {
+    assert.equal(isFeedPath(p), false, p);
+  }
 });

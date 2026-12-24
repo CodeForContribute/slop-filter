@@ -340,7 +340,13 @@
     return null;
   }
 
-  const api = { classify, baitScore, selfPromoScore, mergeSettings, CATEGORIES, DEFAULTS, BAIT_THRESHOLD };
+  // The feed itself, not a single post opened from a link (/feed/update/...):
+  // someone who opens a post wants to see it, whatever the rules say.
+  function isFeedPath(pathname) {
+    return /^\/feed(\/|$)/.test(pathname) && !/^\/feed\/update(\/|$)/.test(pathname);
+  }
+
+  const api = { classify, isFeedPath, baitScore, selfPromoScore, mergeSettings, CATEGORIES, DEFAULTS, BAIT_THRESHOLD };
   root.SlopRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const { classify, mergeSettings, CATEGORIES } = globalThis.SlopRules;
+  const { classify, isFeedPath, mergeSettings, CATEGORIES } = globalThis.SlopRules;
 
   // LinkedIn's markup changes often; every selector lives here.
   const SEL = {
@@ -349,7 +349,7 @@
   // ---- scanning ----------------------------------------------------------
 
   function onFeed() {
-    return location.pathname.startsWith('/feed');
+    return isFeedPath(location.pathname);
   }
 
   // Sidebar modules hidden along with their category.
@@ -389,13 +389,33 @@
     if (onFeed()) {
       if (settings.enabled) scanPosts(roots, changed);
       else for (const root of document.querySelectorAll('[data-sf-cat]')) unhide(root);
-    }
+    } else showOpenedPost();
     updatePause();
     // Drop the records of our own edits, or each hidden post is scanned twice.
     observer.takeRecords();
   }
 
+  // LinkedIn can add an opened post before it changes the address, so the post
+  // may have been hidden as part of the feed. Leave posts in the feed alone.
+  function showOpenedPost() {
+    for (const root of document.querySelectorAll('[data-sf-cat]')) {
+      if (root.closest(SEL.feed)) continue;
+      hiddenBySig.delete(root.getAttribute('data-sf-sig'));
+      root.removeAttribute('data-sf-sig');
+      unhide(root);
+    }
+  }
+
+  // A notification opens the feed with its post pinned first. The address names
+  // the post, but nothing in the markup does, so go by position.
+  function pinnedPost() {
+    if (!new URLSearchParams(location.search).has('highlightedUpdateUrn')) return null;
+    const feed = document.querySelector(SEL.feed);
+    return feed && feed.querySelector(SEL.post);
+  }
+
   function scanPosts(roots, changed) {
+    const pinned = pinnedPost();
     const toHide = [];
     for (const root of roots) {
       if (!root.isConnected) continue;
@@ -414,7 +434,7 @@
       if (oldSig && oldSig !== sig) hiddenBySig.delete(oldSig);
       root.setAttribute('data-sf-sig', sig);
 
-      const verdict = classify(post, settings);
+      const verdict = root === pinned ? null : classify(post, settings);
       if (verdict) {
         toHide.push({ root, verdict, author: post.author });
         hiddenBySig.set(sig, verdict.category);
